@@ -1,0 +1,119 @@
+﻿using Chat.Application.DTOs.Message;
+using Chat.Application.Exceptions;
+using Chat.Application.Interfaces.Repositories;
+using Chat.Application.Interfaces.Services;
+using Chat.Domain.Entities;
+using Chat.Domain.Enums;
+
+namespace Chat.Application.Services;
+
+public class MessageService
+{
+    private readonly IMessageRepository _messageRepository;
+    private readonly IChatRoomRepository _chatRoomRepository;
+    private readonly IEncryptionService _encryptionService;
+    private readonly IFileStorage _fileStorage;
+
+    public MessageService(
+        IMessageRepository messageRepository,
+        IChatRoomRepository chatRoomRepository,
+        IEncryptionService encryptionService,
+        IFileStorage fileStorage)
+    {
+        _messageRepository = messageRepository;
+        _chatRoomRepository = chatRoomRepository;
+        _encryptionService = encryptionService;
+        _fileStorage = fileStorage;
+    }
+
+    public async Task<MessageDto> SendAsync(Guid messageId, Guid senderId, SendMessageRequest request)
+    {
+        // security check
+        if (!await _chatRoomRepository.IsMemberAsync(request.ChatRoomId, senderId))
+            throw new UnauthorizedException("You are not a member of this chat");
+
+        // duplicate check
+        if (await _messageRepository.ExistsAsync(messageId))
+            throw new ValidationException("Duplicate message");
+
+        string? encryptedContent = null;
+        string? iv = null;
+
+        if (request.Type == MessageType.Text)
+        {
+            if (string.IsNullOrWhiteSpace(request.Content))
+                throw new ValidationException("Content cannot be empty for a text message");
+
+            (encryptedContent, iv) = _encryptionService.Encrypt(request.Content);
+        }
+
+        var message = new Message
+        {
+            Id = messageId,
+            ChatRoomId = request.ChatRoomId,
+            SenderId = senderId,
+            Type = request.Type,
+            Content = encryptedContent,
+            IV = iv,
+            MediaId = request.MediaId,
+            DurationMs = request.DurationMs,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await _messageRepository.AddAsync(message);
+        await _messageRepository.SaveChangesAsync();
+
+        return new MessageDto
+        {
+            Id = message.Id,
+            ChatRoomId = message.ChatRoomId,
+            SenderId = message.SenderId,
+            Type = message.Type,
+            Content = request.Content,
+            DurationMs = message.DurationMs,
+            CreatedAt = message.CreatedAt
+        };
+    }
+
+    public async Task<IEnumerable<MessageDto>> GetMessagesAsync(
+        Guid chatRoomId,
+        Guid userId,
+        Guid? beforeMessageId,
+        int pageSize = 50)
+    {
+        if (!await _chatRoomRepository.IsMemberAsync(chatRoomId, userId))
+            throw new UnauthorizedException("You are not a member of this chat");
+
+        var messages = await _messageRepository
+            .GetChatMessagesAsync(chatRoomId, beforeMessageId, pageSize);
+
+        var result = new List<MessageDto>();
+
+        foreach (var message in messages)
+        {
+            string? content = null;
+            string? mediaUrl = null;
+
+            if (message.Type == MessageType.Text && message.Content != null)
+                content = _encryptionService.Decrypt(message.Content, message.IV!);
+
+            if (message.MediaId != null)
+                mediaUrl = await _fileStorage.GetSignedUrlAsync(
+                    message.MediaId, "media", 300);
+
+            result.Add(new MessageDto
+            {
+                Id = message.Id,
+                ChatRoomId = message.ChatRoomId,
+                SenderId = message.SenderId,
+                Type = message.Type,
+                Content = content,
+                MediaUrl = mediaUrl,
+                DurationMs = message.DurationMs,
+                CreatedAt = message.CreatedAt
+            });
+        }
+
+        return result;
+    }
+}

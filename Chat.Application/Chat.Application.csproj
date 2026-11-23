@@ -8,7 +8,6 @@
 
   <ItemGroup>
     <Folder Include="DTOs\Chat\" />
-    <Folder Include="DTOs\Auth\" />
     <Folder Include="DTOs\Message\" />
     <Folder Include="DTOs\Contact\" />
     <Folder Include="Exceptions\" />
