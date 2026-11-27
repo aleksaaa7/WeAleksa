@@ -1,0 +1,44 @@
+﻿using System.Security.Claims;
+using Chat.Application.DTOs.Chat;
+using Chat.Application.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Chat.Api.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+[Authorize]
+public class ChatController : ControllerBase
+{
+    private readonly ChatService _chatService;
+
+    public ChatController(ChatService chatService)
+    {
+        _chatService = chatService;
+    }
+
+    private Guid CurrentUserId =>
+        Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<ChatRoomDto>>> GetMyChats()
+    {
+        var chats = await _chatService.GetUserChatsAsync(CurrentUserId);
+        return Ok(chats);
+    }
+
+    [HttpPost("direct/{otherUserId}")]
+    public async Task<ActionResult<ChatRoomDto>> CreateDirect(Guid otherUserId)
+    {
+        var chat = await _chatService.CreateDirectChatAsync(CurrentUserId, otherUserId);
+        return Ok(chat);
+    }
+
+    [HttpPost("group")]
+    public async Task<ActionResult<ChatRoomDto>> CreateGroup(CreateChatRequest request)
+    {
+        var chat = await _chatService.CreateGroupChatAsync(CurrentUserId, request);
+        return Ok(chat);
+    }
+}

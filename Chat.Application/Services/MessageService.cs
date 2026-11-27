@@ -28,11 +28,9 @@ public class MessageService
 
     public async Task<MessageDto> SendAsync(Guid messageId, Guid senderId, SendMessageRequest request)
     {
-        // security check
         if (!await _chatRoomRepository.IsMemberAsync(request.ChatRoomId, senderId))
             throw new UnauthorizedException("You are not a member of this chat");
 
-        // duplicate check
         if (await _messageRepository.ExistsAsync(messageId))
             throw new ValidationException("Duplicate message");
 
@@ -44,7 +42,14 @@ public class MessageService
             if (string.IsNullOrWhiteSpace(request.Content))
                 throw new ValidationException("Content cannot be empty for a text message");
 
+            if (request.Content.Length > 4000)
+                throw new ValidationException("Message is too long");
+
             (encryptedContent, iv) = _encryptionService.Encrypt(request.Content);
+        }
+        else if (request.MediaId == null)
+        {
+            throw new ValidationException("Media messages require a MediaId");
         }
 
         var message = new Message
@@ -83,6 +88,8 @@ public class MessageService
     {
         if (!await _chatRoomRepository.IsMemberAsync(chatRoomId, userId))
             throw new UnauthorizedException("You are not a member of this chat");
+
+        pageSize = Math.Clamp(pageSize, 1, 100);
 
         var messages = await _messageRepository
             .GetChatMessagesAsync(chatRoomId, beforeMessageId, pageSize);
