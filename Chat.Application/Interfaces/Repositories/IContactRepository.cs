@@ -1,15 +1,14 @@
 ﻿using Chat.Domain.Entities;
-using Chat.Domain.Enums;
 
 namespace Chat.Application.Interfaces.Repositories;
 
 public interface IContactRepository
 {
     Task<Contact?> GetByIdAsync(Guid id);
-    Task<Contact?> GetContactAsync(Guid ownerId, Guid contactUserId);
-    Task<IEnumerable<Contact>> GetUserContactsAsync(Guid userId);
-    Task<bool> ContactExistsAsync(Guid ownerId, Guid contactUserId);
+    Task<IEnumerable<Contact>> GetAcceptedContactsAsync(Guid userId);
+    Task<IEnumerable<Contact>> GetIncomingRequestsAsync(Guid userId);
+    Task<bool> ContactExistsAsync(Guid userA, Guid userB);
     Task AddAsync(Contact contact);
-    Task UpdateStatusAsync(Guid id, ContactStatus status);
+    Task RemoveAsync(Contact contact);
     Task SaveChangesAsync();
 }

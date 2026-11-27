@@ -17,35 +17,40 @@ public class ContactRepository : IContactRepository
 
     public async Task<Contact?> GetByIdAsync(Guid id)
         => await _context.Contacts
+            .Include(c => c.Owner)
             .Include(c => c.ContactUser)
             .FirstOrDefaultAsync(c => c.Id == id);
 
-    public async Task<Contact?> GetContactAsync(Guid ownerId, Guid contactUserId)
+    public async Task<IEnumerable<Contact>> GetAcceptedContactsAsync(Guid userId)
         => await _context.Contacts
+            .AsNoTracking()
+            .Include(c => c.Owner)
             .Include(c => c.ContactUser)
-            .FirstOrDefaultAsync(c => c.OwnerId == ownerId && c.ContactUserId == contactUserId);
-
-    public async Task<IEnumerable<Contact>> GetUserContactsAsync(Guid userId)
-        => await _context.Contacts
-            .Include(c => c.ContactUser)
-            .Where(c => c.OwnerId == userId)
+            .Where(c => (c.OwnerId == userId || c.ContactUserId == userId)
+                        && c.Status == ContactStatus.Accepted)
             .ToListAsync();
 
-    public async Task<bool> ContactExistsAsync(Guid ownerId, Guid contactUserId)
+    public async Task<IEnumerable<Contact>> GetIncomingRequestsAsync(Guid userId)
         => await _context.Contacts
-            .AnyAsync(c => c.OwnerId == ownerId && c.ContactUserId == contactUserId);
+            .AsNoTracking()
+            .Include(c => c.Owner)
+            .Include(c => c.ContactUser)
+            .Where(c => c.ContactUserId == userId
+                        && c.Status == ContactStatus.Pending)
+            .ToListAsync();
+
+    public async Task<bool> ContactExistsAsync(Guid userA, Guid userB)
+        => await _context.Contacts
+            .AnyAsync(c => (c.OwnerId == userA && c.ContactUserId == userB)
+                        || (c.OwnerId == userB && c.ContactUserId == userA));
 
     public async Task AddAsync(Contact contact)
         => await _context.Contacts.AddAsync(contact);
 
-    public async Task UpdateStatusAsync(Guid id, ContactStatus status)
+    public Task RemoveAsync(Contact contact)
     {
-        var contact = await _context.Contacts.FindAsync(id);
-        if (contact != null)
-        {
-            contact.Status = status;
-            _context.Contacts.Update(contact);
-        }
+        _context.Contacts.Remove(contact);
+        return Task.CompletedTask;
     }
 
     public async Task SaveChangesAsync()

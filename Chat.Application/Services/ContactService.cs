@@ -19,7 +19,7 @@ public class ContactService
         _userRepository = userRepository;
     }
 
-    public async Task<ContactDto> AddContactAsync(Guid ownerId, AddContactRequest request)
+    public async Task<ContactDto> SendRequestAsync(Guid ownerId, AddContactRequest request)
     {
         var contactUser = await _userRepository.GetByUserNameAsync(request.UserName)
             ?? throw new NotFoundException($"User '{request.UserName}' not found");
@@ -28,7 +28,7 @@ public class ContactService
             throw new ValidationException("You cannot add yourself as a contact");
 
         if (await _contactRepository.ContactExistsAsync(ownerId, contactUser.Id))
-            throw new ValidationException("Contact already exists");
+            throw new ValidationException("Request already sent or you are already contacts");
 
         var contact = new Contact
         {
@@ -45,48 +45,65 @@ public class ContactService
         return MapToDto(contact, contactUser);
     }
 
-    public async Task<ContactDto> UpdateContactAsync(Guid ownerId, Guid contactId, UpdateContactRequest request)
+    public async Task<IEnumerable<ContactDto>> GetContactsAsync(Guid userId)
+    {
+        var contacts = await _contactRepository.GetAcceptedContactsAsync(userId);
+        return contacts.Select(c => MapToDto(c, userId));
+    }
+
+    public async Task<IEnumerable<ContactDto>> GetIncomingRequestsAsync(Guid userId)
+    {
+        var requests = await _contactRepository.GetIncomingRequestsAsync(userId);
+        return requests.Select(c => MapToDto(c, userId));
+    }
+
+    public async Task<ContactDto> AcceptRequestAsync(Guid userId, Guid contactId)
+    {
+        var contact = await _contactRepository.GetByIdAsync(contactId)
+            ?? throw new NotFoundException("Contact request not found");
+
+        if (contact.ContactUserId != userId)
+            throw new UnauthorizedException("Only the receiver can accept this request");
+
+        if (contact.Status != ContactStatus.Pending)
+            throw new ValidationException("Request is not pending");
+
+        contact.Status = ContactStatus.Accepted;
+        await _contactRepository.SaveChangesAsync();
+
+        return MapToDto(contact, userId);
+    }
+
+    public async Task RemoveContactAsync(Guid userId, Guid contactId)
     {
         var contact = await _contactRepository.GetByIdAsync(contactId)
             ?? throw new NotFoundException("Contact not found");
 
-        if (contact.OwnerId != ownerId)
-            throw new UnauthorizedException("You cannot update this contact");
+        if (contact.OwnerId != userId && contact.ContactUserId != userId)
+            throw new UnauthorizedException("You cannot remove this contact");
 
-        await _contactRepository.UpdateStatusAsync(contactId, request.Status);
-
-        var contactUser = await _userRepository.GetByIdAsync(contact.ContactUserId)
-            ?? throw new NotFoundException("User not found");
-
-        contact.Status = request.Status;
-        return MapToDto(contact, contactUser);
+        await _contactRepository.RemoveAsync(contact);
+        await _contactRepository.SaveChangesAsync();
     }
 
-    public async Task<IEnumerable<ContactDto>> GetContactsAsync(Guid userId)
-    {
-        var contacts = await _contactRepository.GetUserContactsAsync(userId);
-        var result = new List<ContactDto>();
-
-        foreach (var contact in contacts)
-        {
-            var contactUser = await _userRepository.GetByIdAsync(contact.ContactUserId);
-            if (contactUser != null)
-                result.Add(MapToDto(contact, contactUser));
-        }
-
-        return result;
-    }
-
-    private static ContactDto MapToDto(Contact contact, User contactUser)
+  
+    private static ContactDto MapToDto(Contact contact, User otherUser)
     {
         return new ContactDto
         {
             Id = contact.Id,
-            ContactUserId = contactUser.Id,
-            UserName = contactUser.UserName,
-            DisplayName = contactUser.DisplayName,
-            AvatarUrl = contactUser.AvatarUrl,
+            ContactUserId = otherUser.Id,
+            UserName = otherUser.UserName ?? string.Empty,
+            DisplayName = otherUser.DisplayName,
+            AvatarUrl = otherUser.AvatarUrl,
             Status = contact.Status
         };
+    }
+
+    
+    private static ContactDto MapToDto(Contact contact, Guid currentUserId)
+    {
+        var other = contact.OwnerId == currentUserId ? contact.ContactUser : contact.Owner;
+        return MapToDto(contact, other);
     }
 }

@@ -1,0 +1,42 @@
+﻿<!DOCTYPE html>
+<html>
+<body>
+    <h3>Hub test</h3>
+    <input id="token" placeholder="accessToken" size="60"><br>
+    <input id="chatId" placeholder="chatRoomId" size="60"><br>
+    <button onclick="connect()">Connect</button><br><br>
+    <input id="msg" placeholder="message">
+    <button onclick="send()">Send</button>
+    <pre id="log"></pre>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <script>
+    let conn;
+    const log = t => document.getElementById("log").textContent += t + "\n";
+
+    async function connect() {
+      conn = new signalR.HubConnectionBuilder()
+        .withUrl("http://localhost:5263/hubs/chat", {
+          accessTokenFactory: () => document.getElementById("token").value
+        })
+        .build();
+
+      conn.on("ReceiveMessage", m => log("RECEIVED: " + m.content));
+
+      await conn.start();
+      await conn.invoke("JoinChat", document.getElementById("chatId").value);
+      log("Connected and joined chat");
+    }
+
+    async function send() {
+      try {
+        await conn.invoke("SendMessage", crypto.randomUUID(), {
+          chatRoomId: document.getElementById("chatId").value,
+          type: 0,
+          content: document.getElementById("msg").value
+        });
+      } catch (e) { log("ERROR: " + e.message); }
+    }
+    </script>
+</body>
+</html>
