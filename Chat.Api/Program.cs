@@ -50,6 +50,7 @@ builder.Services.AddScoped<IPushService, PushService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<MessageService>();
 builder.Services.AddScoped<ChatService>();
+builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 builder.Services.AddScoped<ContactService>();
 
 // JWT Authentication

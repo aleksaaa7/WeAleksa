@@ -14,6 +14,7 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<Guid>, Guid>
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<MessageReceipt> MessageReceipts => Set<MessageReceipt>();
     public DbSet<Contact> Contacts => Set<Contact>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -33,5 +34,8 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<Guid>, Guid>
 
         builder.Entity<Message>()
             .HasIndex(m => new { m.ChatRoomId, m.CreatedAt });
+        builder.Entity<RefreshToken>()
+    .HasIndex(r => r.TokenHash)
+    .IsUnique();
     }
 }

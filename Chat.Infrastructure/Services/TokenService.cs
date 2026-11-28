@@ -62,4 +62,6 @@ public class TokenService : ITokenService
 
         return new JwtSecurityTokenHandler().ValidateToken(token, validation, out _);
     }
+    public string HashToken(string token)
+    => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 }

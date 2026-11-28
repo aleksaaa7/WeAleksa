@@ -11,17 +11,20 @@ namespace Chat.Application.Services;
 public class AuthService
 {
     private readonly IUserRepository _userRepository;
+    private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly ITokenService _tokenService;
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly IConfiguration _configuration;
 
     public AuthService(
         IUserRepository userRepository,
+        IRefreshTokenRepository refreshTokenRepository,
         ITokenService tokenService,
         IPasswordHasher<User> passwordHasher,
         IConfiguration configuration)
     {
         _userRepository = userRepository;
+        _refreshTokenRepository = refreshTokenRepository;
         _tokenService = tokenService;
         _passwordHasher = passwordHasher;
         _configuration = configuration;
@@ -54,7 +57,7 @@ public class AuthService
         await _userRepository.AddAsync(user);
         await _userRepository.SaveChangesAsync();
 
-        return CreateResponse(user);
+        return await CreateResponseAsync(user);
     }
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request)
@@ -68,14 +71,47 @@ public class AuthService
         if (result == PasswordVerificationResult.Failed)
             throw new UnauthorizedException("Invalid username or password");
 
-        return CreateResponse(user);
+        return await CreateResponseAsync(user);
     }
 
-    private AuthResponse CreateResponse(User user) => new()
+    public async Task<AuthResponse> RefreshAsync(RefreshRequest request)
     {
-        AccessToken = _tokenService.GenerateAccessToken(user),
-        RefreshToken = _tokenService.GenerateRefreshToken(),
-        UserName = user.UserName!,
-        DisplayName = user.DisplayName
-    };
+        var hash = _tokenService.HashToken(request.RefreshToken);
+
+        var stored = await _refreshTokenRepository.GetByHashAsync(hash)
+            ?? throw new UnauthorizedException("Invalid refresh token");
+
+        if (!stored.IsActive)
+            throw new UnauthorizedException("Refresh token expired or revoked");
+
+        // Each refresh token works only once: revoke it, then issue a new pair.
+        // The revoke is saved together with the new token inside CreateResponseAsync.
+        stored.RevokedAt = DateTime.UtcNow;
+
+        return await CreateResponseAsync(stored.User);
+    }
+
+    private async Task<AuthResponse> CreateResponseAsync(User user)
+    {
+        var rawRefreshToken = _tokenService.GenerateRefreshToken();
+
+        var refreshToken = new RefreshToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            TokenHash = _tokenService.HashToken(rawRefreshToken),
+            ExpiresAt = DateTime.UtcNow.AddDays(30)
+        };
+
+        await _refreshTokenRepository.AddAsync(refreshToken);
+        await _refreshTokenRepository.SaveChangesAsync();
+
+        return new AuthResponse
+        {
+            AccessToken = _tokenService.GenerateAccessToken(user),
+            RefreshToken = rawRefreshToken,
+            UserName = user.UserName!,
+            DisplayName = user.DisplayName
+        };
+    }
 }
