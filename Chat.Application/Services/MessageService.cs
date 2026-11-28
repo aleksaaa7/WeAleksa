@@ -11,17 +11,20 @@ public class MessageService
 {
     private readonly IMessageRepository _messageRepository;
     private readonly IChatRoomRepository _chatRoomRepository;
+    private readonly IUserRepository _userRepository;
     private readonly IEncryptionService _encryptionService;
     private readonly IFileStorage _fileStorage;
 
     public MessageService(
         IMessageRepository messageRepository,
         IChatRoomRepository chatRoomRepository,
+        IUserRepository userRepository,
         IEncryptionService encryptionService,
         IFileStorage fileStorage)
     {
         _messageRepository = messageRepository;
         _chatRoomRepository = chatRoomRepository;
+        _userRepository = userRepository;
         _encryptionService = encryptionService;
         _fileStorage = fileStorage;
     }
@@ -30,6 +33,9 @@ public class MessageService
     {
         if (!await _chatRoomRepository.IsMemberAsync(request.ChatRoomId, senderId))
             throw new UnauthorizedException("You are not a member of this chat");
+
+        var sender = await _userRepository.GetByIdAsync(senderId)
+            ?? throw new NotFoundException("User not found");
 
         if (await _messageRepository.ExistsAsync(messageId))
             throw new ValidationException("Duplicate message");
@@ -73,6 +79,7 @@ public class MessageService
             Id = message.Id,
             ChatRoomId = message.ChatRoomId,
             SenderId = message.SenderId,
+            SenderName = sender.DisplayName,
             Type = message.Type,
             Content = request.Content,
             DurationMs = message.DurationMs,
@@ -113,6 +120,7 @@ public class MessageService
                 Id = message.Id,
                 ChatRoomId = message.ChatRoomId,
                 SenderId = message.SenderId,
+                SenderName = message.Sender.DisplayName,
                 Type = message.Type,
                 Content = content,
                 MediaUrl = mediaUrl,
