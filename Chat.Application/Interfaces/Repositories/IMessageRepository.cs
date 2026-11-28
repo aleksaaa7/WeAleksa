@@ -11,6 +11,7 @@ public interface IMessageRepository
         Guid? beforeMessageId,
         int pageSize);
     Task AddAsync(Message message);
+    Task<Dictionary<Guid, Message>> GetLastMessagesAsync(IEnumerable<Guid> chatRoomIds);
     Task UpdateAsync(Message message);
     Task SaveChangesAsync();
 }

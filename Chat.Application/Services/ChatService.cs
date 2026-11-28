@@ -1,6 +1,7 @@
 ﻿using Chat.Application.DTOs.Chat;
 using Chat.Application.Exceptions;
 using Chat.Application.Interfaces.Repositories;
+using Chat.Application.Interfaces.Services;
 using Chat.Domain.Entities;
 using Chat.Domain.Enums;
 
@@ -10,13 +11,19 @@ public class ChatService
 {
     private readonly IChatRoomRepository _chatRoomRepository;
     private readonly IUserRepository _userRepository;
+    private readonly IMessageRepository _messageRepository;
+    private readonly IEncryptionService _encryptionService;
 
     public ChatService(
         IChatRoomRepository chatRoomRepository,
-        IUserRepository userRepository)
+        IUserRepository userRepository,
+        IMessageRepository messageRepository,
+        IEncryptionService encryptionService)
     {
         _chatRoomRepository = chatRoomRepository;
         _userRepository = userRepository;
+        _messageRepository = messageRepository;
+        _encryptionService = encryptionService;
     }
 
     public async Task<ChatRoomDto> CreateDirectChatAsync(Guid currentUserId, Guid otherUserId)
@@ -24,12 +31,12 @@ public class ChatService
         if (currentUserId == otherUserId)
             throw new ValidationException("You cannot chat with yourself");
 
-        _ = await _userRepository.GetByIdAsync(otherUserId)
+        var otherUser = await _userRepository.GetByIdAsync(otherUserId)
             ?? throw new NotFoundException("User not found");
 
         var existing = await _chatRoomRepository.GetDirectChatAsync(currentUserId, otherUserId);
         if (existing != null)
-            return MapToDto(existing);
+            return MapToDto(existing, currentUserId);
 
         var chatRoom = new ChatRoom
         {
@@ -40,14 +47,14 @@ public class ChatService
             Members = new List<ChatMember>
             {
                 new() { Id = Guid.NewGuid(), UserId = currentUserId, Role = ChatMemberRole.Admin },
-                new() { Id = Guid.NewGuid(), UserId = otherUserId, Role = ChatMemberRole.Member }
+                new() { Id = Guid.NewGuid(), UserId = otherUserId, Role = ChatMemberRole.Member, User = otherUser }
             }
         };
 
         await _chatRoomRepository.AddAsync(chatRoom);
         await _chatRoomRepository.SaveChangesAsync();
 
-        return MapToDto(chatRoom);
+        return MapToDto(chatRoom, currentUserId);
     }
 
     public async Task<ChatRoomDto> CreateGroupChatAsync(Guid currentUserId, CreateChatRequest request)
@@ -93,21 +100,46 @@ public class ChatService
         await _chatRoomRepository.AddAsync(chatRoom);
         await _chatRoomRepository.SaveChangesAsync();
 
-        return MapToDto(chatRoom);
+        return MapToDto(chatRoom, currentUserId);
     }
 
     public async Task<IEnumerable<ChatRoomDto>> GetUserChatsAsync(Guid userId)
     {
-        var chats = await _chatRoomRepository.GetUserChatsAsync(userId);
-        return chats.Select(MapToDto);
+        var chats = (await _chatRoomRepository.GetUserChatsAsync(userId)).ToList();
+        var lastMessages = await _messageRepository.GetLastMessagesAsync(chats.Select(c => c.Id));
+
+        return chats
+            .Select(chat =>
+            {
+                var dto = MapToDto(chat, userId);
+
+                if (lastMessages.TryGetValue(chat.Id, out var last))
+                {
+                    dto.LastMessageAt = last.CreatedAt;
+                    dto.LastMessageContent = last.Type == MessageType.Text && last.Content != null
+                        ? _encryptionService.Decrypt(last.Content, last.IV!)
+                        : "[media]";
+                }
+
+                return dto;
+            })
+            .OrderByDescending(d => d.LastMessageAt ?? DateTime.MinValue);
     }
 
-    private static ChatRoomDto MapToDto(ChatRoom chatRoom)
+    private static ChatRoomDto MapToDto(ChatRoom chatRoom, Guid currentUserId)
     {
+        var title = chatRoom.Title;
+
+        if (chatRoom.Type == ChatType.Direct)
+        {
+            var other = chatRoom.Members.FirstOrDefault(m => m.UserId != currentUserId);
+            title = other?.User?.DisplayName ?? string.Empty;
+        }
+
         return new ChatRoomDto
         {
             Id = chatRoom.Id,
-            Title = chatRoom.Title,
+            Title = title,
             Type = chatRoom.Type,
             MemberCount = chatRoom.Members.Count
         };

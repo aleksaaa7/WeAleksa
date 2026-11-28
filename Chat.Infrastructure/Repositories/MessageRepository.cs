@@ -45,4 +45,17 @@ public class MessageRepository : IMessageRepository
 
     public async Task SaveChangesAsync()
         => await _context.SaveChangesAsync();
+    public async Task<Dictionary<Guid, Message>> GetLastMessagesAsync(IEnumerable<Guid> chatRoomIds)
+    {
+        var ids = chatRoomIds.ToList();
+
+        var messages = await _context.Messages
+            .AsNoTracking()
+            .Where(m => ids.Contains(m.ChatRoomId))
+            .GroupBy(m => m.ChatRoomId)
+            .Select(g => g.OrderByDescending(m => m.CreatedAt).First())
+            .ToListAsync();
+
+        return messages.ToDictionary(m => m.ChatRoomId);
+    }
 }
