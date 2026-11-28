@@ -52,4 +52,7 @@ public class ChatRoomRepository : IChatRoomRepository
 
     public async Task SaveChangesAsync()
         => await _context.SaveChangesAsync();
+    public async Task<ChatMember?> GetMemberAsync(Guid chatRoomId, Guid userId)
+    => await _context.ChatMembers
+        .FirstOrDefaultAsync(m => m.ChatId == chatRoomId && m.UserId == userId);
 }

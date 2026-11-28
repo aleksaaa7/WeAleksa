@@ -59,6 +59,28 @@ public class MessageRepository : IMessageRepository
         return messages.ToDictionary(m => m.ChatRoomId);
     }
 
+    public async Task<Dictionary<Guid, int>> GetUnreadCountsAsync(
+        Guid userId, IEnumerable<Guid> chatRoomIds)
+    {
+        var ids = chatRoomIds.ToList();
+
+        var query =
+            from m in _context.Messages
+            join cm in _context.ChatMembers on m.ChatRoomId equals cm.ChatId
+            where cm.UserId == userId
+                  && ids.Contains(m.ChatRoomId)
+                  && m.SenderId != userId
+            let lastReadAt = _context.Messages
+                .Where(x => x.Id == cm.LastReadMessageId)
+                .Select(x => (DateTime?)x.CreatedAt)
+                .FirstOrDefault()
+            where lastReadAt == null || m.CreatedAt > lastReadAt
+            group m by m.ChatRoomId into g
+            select new { ChatRoomId = g.Key, Count = g.Count() };
+
+        return await query.ToDictionaryAsync(x => x.ChatRoomId, x => x.Count);
+    }
+
     public async Task AddAsync(Message message)
         => await _context.Messages.AddAsync(message);
 

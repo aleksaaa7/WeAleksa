@@ -41,4 +41,10 @@ public class ChatController : ControllerBase
         var chat = await _chatService.CreateGroupChatAsync(CurrentUserId, request);
         return Ok(chat);
     }
+    [HttpPost("{chatId}/read")]
+    public async Task<IActionResult> MarkAsRead(Guid chatId, MarkReadRequest request)
+    {
+        await _chatService.MarkAsReadAsync(CurrentUserId, chatId, request.MessageId);
+        return NoContent();
+    }
 }

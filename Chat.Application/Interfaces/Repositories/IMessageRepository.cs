@@ -13,5 +13,6 @@ public interface IMessageRepository
     Task AddAsync(Message message);
     Task<Dictionary<Guid, Message>> GetLastMessagesAsync(IEnumerable<Guid> chatRoomIds);
     Task UpdateAsync(Message message);
+    Task<Dictionary<Guid, int>> GetUnreadCountsAsync(Guid userId, IEnumerable<Guid> chatRoomIds);
     Task SaveChangesAsync();
 }

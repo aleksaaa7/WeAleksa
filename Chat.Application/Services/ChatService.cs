@@ -106,12 +106,16 @@ public class ChatService
     public async Task<IEnumerable<ChatRoomDto>> GetUserChatsAsync(Guid userId)
     {
         var chats = (await _chatRoomRepository.GetUserChatsAsync(userId)).ToList();
-        var lastMessages = await _messageRepository.GetLastMessagesAsync(chats.Select(c => c.Id));
+        var chatIds = chats.Select(c => c.Id).ToList();
+
+        var lastMessages = await _messageRepository.GetLastMessagesAsync(chatIds);
+        var unreadCounts = await _messageRepository.GetUnreadCountsAsync(userId, chatIds);
 
         return chats
             .Select(chat =>
             {
                 var dto = MapToDto(chat, userId);
+                dto.UnreadCount = unreadCounts.TryGetValue(chat.Id, out var unread) ? unread : 0;
 
                 if (lastMessages.TryGetValue(chat.Id, out var last))
                 {
@@ -143,5 +147,26 @@ public class ChatService
             Type = chatRoom.Type,
             MemberCount = chatRoom.Members.Count
         };
+    }
+    public async Task MarkAsReadAsync(Guid userId, Guid chatRoomId, Guid messageId)
+    {
+        var member = await _chatRoomRepository.GetMemberAsync(chatRoomId, userId)
+            ?? throw new UnauthorizedException("You are not a member of this chat");
+
+        var message = await _messageRepository.GetByIdAsync(messageId)
+            ?? throw new NotFoundException("Message not found");
+
+        if (message.ChatRoomId != chatRoomId)
+            throw new ValidationException("Message does not belong to this chat");
+
+        if (member.LastReadMessageId.HasValue)
+        {
+            var lastRead = await _messageRepository.GetByIdAsync(member.LastReadMessageId.Value);
+            if (lastRead != null && lastRead.CreatedAt >= message.CreatedAt)
+                return;
+        }
+
+        member.LastReadMessageId = messageId;
+        await _chatRoomRepository.SaveChangesAsync();
     }
 }
