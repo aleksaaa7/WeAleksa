@@ -361,4 +361,4 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
-Chat.Api/Chat.Api.http
+**/Chat.Api.http
