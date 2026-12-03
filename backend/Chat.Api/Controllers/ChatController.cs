@@ -47,4 +47,24 @@ public class ChatController : ControllerBase
         await _chatService.MarkAsReadAsync(CurrentUserId, chatId, request.MessageId);
         return NoContent();
     }
+    [HttpGet("{chatId}/members")]
+    public async Task<ActionResult<IEnumerable<ChatMemberDto>>> GetMembers(Guid chatId)
+    {
+        var members = await _chatService.GetMembersAsync(CurrentUserId, chatId);
+        return Ok(members);
+    }
+
+    [HttpPost("{chatId}/members")]
+    public async Task<ActionResult<ChatMemberDto>> AddMember(Guid chatId, AddMemberRequest request)
+    {
+        var member = await _chatService.AddMemberAsync(CurrentUserId, chatId, request.UserId);
+        return Ok(member);
+    }
+
+    [HttpDelete("{chatId}/members/{userId}")]
+    public async Task<IActionResult> RemoveMember(Guid chatId, Guid userId)
+    {
+        await _chatService.RemoveMemberAsync(CurrentUserId, chatId, userId);
+        return NoContent();
+    }
 }

@@ -12,4 +12,6 @@ public interface IChatRoomRepository
     Task UpdateAsync(ChatRoom chatRoom);
     Task SaveChangesAsync();
     Task<ChatMember?> GetMemberAsync(Guid chatRoomId, Guid userId);
+    Task AddMemberAsync(ChatMember member);
+    Task RemoveMemberAsync(ChatMember member);
 }

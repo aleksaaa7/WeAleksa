@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { createDirectChat } from '../api/chats'
 import {
-    acceptRequest,
-    getContacts,
-    getIncomingRequests,
-    removeContact,
-    sendRequest,
+  acceptRequest,
+  getContacts,
+  getIncomingRequests,
+  removeContact,
+  sendRequest,
 } from '../api/contacts'
+import { CloseIcon, MessageIcon, PlusIcon } from '../components/Icons'
+import NavBar from '../components/NavBar'
 import type { Contact } from '../types/contact'
 
 function errorText(err: unknown): string {
@@ -67,50 +69,95 @@ function ContactsPage() {
   }
 
   return (
-    <div>
-      <nav>
-        <Link to="/">Chats</Link> | <Link to="/contacts">Contacts</Link>
-      </nav>
+    <div className="page">
+      <header className="page-header">
+        <h1>Contacts</h1>
+      </header>
 
-      <h1>Contacts</h1>
-
-      <form onSubmit={handleAdd}>
-        <input
-          placeholder="Friend's username"
-          value={userName}
-          onChange={(e) => setUserName(e.target.value)}
-        />
-        <button type="submit">Send request</button>
-      </form>
-
-      {error && <p>{error}</p>}
-      {message && <p>{message}</p>}
-
-      <h2>Requests</h2>
-      {requests.length === 0 && <p>No incoming requests.</p>}
-      {requests.map((r) => (
-        <div key={r.id}>
-          {r.displayName} (@{r.userName}){' '}
-          <button onClick={() => run(() => acceptRequest(r.id), 'Accepted')}>
-            Accept
-          </button>{' '}
-          <button onClick={() => run(() => removeContact(r.id), 'Declined')}>
-            Decline
+      <main className="page-content">
+        <form className="add-form" onSubmit={handleAdd}>
+          <input
+            placeholder="Add friend by username"
+            autoCapitalize="none"
+            value={userName}
+            onChange={(e) => setUserName(e.target.value)}
+          />
+          <button
+            type="submit"
+            className="icon-btn"
+            aria-label="Send friend request"
+            title="Send friend request"
+          >
+            <PlusIcon />
           </button>
-        </div>
-      ))}
+        </form>
 
-      <h2>Your contacts</h2>
-      {contacts.length === 0 && <p>No contacts yet.</p>}
-      {contacts.map((c) => (
-        <div key={c.id}>
-          {c.displayName} (@{c.userName}){' '}
-          <button onClick={() => startChat(c.contactUserId)}>Chat</button>{' '}
-          <button onClick={() => run(() => removeContact(c.id), 'Removed')}>
-            Remove
-          </button>
-        </div>
-      ))}
+        {error && <p className="notice error">{error}</p>}
+        {message && <p className="notice ok">{message}</p>}
+
+        {requests.length > 0 && (
+          <>
+            <h2 className="section-title">Requests</h2>
+            {requests.map((r) => (
+              <div key={r.id} className="chat-row">
+                <div className="avatar">{r.displayName.charAt(0)}</div>
+                <div className="chat-row-body">
+                  <div className="chat-row-title">{r.displayName}</div>
+                  <div className="chat-row-last">@{r.userName}</div>
+                </div>
+                <div className="row-actions">
+                  <button
+                    className="btn-small"
+                    onClick={() => run(() => acceptRequest(r.id), 'Accepted')}
+                  >
+                    Accept
+                  </button>
+                  <button
+                    className="btn-small btn-ghost"
+                    onClick={() => run(() => removeContact(r.id), 'Declined')}
+                  >
+                    Decline
+                  </button>
+                </div>
+              </div>
+            ))}
+          </>
+        )}
+
+        <h2 className="section-title">Your contacts</h2>
+        {contacts.length === 0 && (
+          <p className="empty">No contacts yet. Add a friend by username.</p>
+        )}
+        {contacts.map((c) => (
+          <div key={c.id} className="chat-row">
+            <div className="avatar">{c.displayName.charAt(0)}</div>
+            <div className="chat-row-body">
+              <div className="chat-row-title">{c.displayName}</div>
+              <div className="chat-row-last">@{c.userName}</div>
+            </div>
+            <div className="row-actions">
+              <button
+                className="icon-btn"
+                onClick={() => startChat(c.contactUserId)}
+                aria-label="Message"
+                title="Message"
+              >
+                <MessageIcon />
+              </button>
+              <button
+                className="icon-btn icon-ghost"
+                onClick={() => run(() => removeContact(c.id), 'Removed')}
+                aria-label="Remove contact"
+                title="Remove contact"
+              >
+                <CloseIcon />
+              </button>
+            </div>
+          </div>
+        ))}
+      </main>
+
+      <NavBar />
     </div>
   )
 }

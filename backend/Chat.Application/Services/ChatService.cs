@@ -169,4 +169,84 @@ public class ChatService
         member.LastReadMessageId = messageId;
         await _chatRoomRepository.SaveChangesAsync();
     }
+    private static ChatMemberDto MapMember(ChatMember member) => new()
+    {
+        UserId = member.UserId,
+        UserName = member.User.UserName ?? string.Empty,
+        DisplayName = member.User.DisplayName,
+        AvatarUrl = member.User.AvatarUrl,
+        Role = member.Role
+    };
+
+    private async Task<ChatRoom> GetGroupForDonAsync(Guid currentUserId, Guid chatId)
+    {
+        var chat = await _chatRoomRepository.GetByIdAsync(chatId)
+            ?? throw new NotFoundException("Chat not found");
+
+        if (chat.Type != ChatType.Group)
+            throw new ValidationException("This is not a group chat");
+
+        var me = chat.Members.FirstOrDefault(m => m.UserId == currentUserId)
+            ?? throw new ForbiddenException("You are not a member of this chat");
+
+        if (me.Role != ChatMemberRole.Don)
+            throw new ForbiddenException("Only the group owner can do this");
+
+        return chat;
+    }
+
+    public async Task<IEnumerable<ChatMemberDto>> GetMembersAsync(Guid currentUserId, Guid chatId)
+    {
+        var chat = await _chatRoomRepository.GetByIdAsync(chatId)
+            ?? throw new NotFoundException("Chat not found");
+
+        if (!chat.Members.Any(m => m.UserId == currentUserId))
+            throw new ForbiddenException("You are not a member of this chat");
+
+        return chat.Members
+            .Select(MapMember)
+            .OrderByDescending(m => m.Role == ChatMemberRole.Don)
+            .ThenBy(m => m.DisplayName)
+            .ToList();
+    }
+
+    public async Task<ChatMemberDto> AddMemberAsync(Guid currentUserId, Guid chatId, Guid newUserId)
+    {
+        var chat = await GetGroupForDonAsync(currentUserId, chatId);
+
+        if (chat.Members.Any(m => m.UserId == newUserId))
+            throw new ValidationException("User is already a member");
+
+        var user = await _userRepository.GetByIdAsync(newUserId)
+            ?? throw new NotFoundException("User not found");
+
+        var member = new ChatMember
+        {
+            Id = Guid.NewGuid(),
+            ChatId = chatId,
+            UserId = newUserId,
+            Role = ChatMemberRole.Member
+        };
+
+        await _chatRoomRepository.AddMemberAsync(member);
+        await _chatRoomRepository.SaveChangesAsync();
+
+        // Set after saving, so EF doesn't try to insert the user row again.
+        member.User = user;
+        return MapMember(member);
+    }
+
+    public async Task RemoveMemberAsync(Guid currentUserId, Guid chatId, Guid userId)
+    {
+        var chat = await GetGroupForDonAsync(currentUserId, chatId);
+
+        if (userId == currentUserId)
+            throw new ValidationException("The owner cannot remove themselves");
+
+        var member = chat.Members.FirstOrDefault(m => m.UserId == userId)
+            ?? throw new NotFoundException("Member not found");
+
+        await _chatRoomRepository.RemoveMemberAsync(member);
+        await _chatRoomRepository.SaveChangesAsync();
+    }
 }

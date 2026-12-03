@@ -1,10 +1,11 @@
 import type { HubConnection } from '@microsoft/signalr'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { getChats, markAsRead } from '../api/chats'
 import { createChatConnection } from '../api/hub'
 import { getMessages } from '../api/messages'
 import { getCurrentUserId } from '../api/tokenStorage'
-import { MessageType } from '../types/enums'
+import { ChatType, MessageType } from '../types/enums'
 import type { Message, SendMessageRequest } from '../types/message'
 
 function errorText(err: unknown): string {
@@ -22,15 +23,29 @@ function mergeMessages(current: Message[], incoming: Message[]): Message[] {
 function ChatPage() {
   const { id } = useParams<{ id: string }>()
   const [messages, setMessages] = useState<Message[]>([])
+  const [title, setTitle] = useState('')
+  const [chatType, setChatType] = useState<ChatType | null>(null)
   const [text, setText] = useState('')
   const [error, setError] = useState('')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const connectionRef = useRef<HubConnection | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const lastMarkedRef = useRef<string | null>(null)
   const myId = getCurrentUserId()
 
   useEffect(() => {
     if (!id) return
     let cancelled = false
+
+    getChats()
+      .then((chats) => {
+        const chat = chats.find((c) => c.id === id)
+        if (!cancelled && chat) {
+          setTitle(chat.title)
+          setChatType(chat.type)
+        }
+      })
+      .catch(() => {})
 
     getMessages(id)
       .then((history) => {
@@ -67,6 +82,14 @@ function ChatPage() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
+  useEffect(() => {
+    if (!id || messages.length === 0) return
+    const last = messages[messages.length - 1]
+    if (lastMarkedRef.current === last.id) return
+    lastMarkedRef.current = last.id
+    markAsRead(id, last.id).catch(() => {})
+  }, [messages, id])
+
   async function handleSend(e: React.FormEvent) {
     e.preventDefault()
     const content = text.trim()
@@ -88,28 +111,50 @@ function ChatPage() {
     }
   }
 
+  const isGroup = chatType === ChatType.Group
+
   return (
-    <div>
-      <nav>
-        <Link to="/">← Chats</Link>
-      </nav>
+    <div className="chat">
+      <header className="chat-header">
+        <Link to="/" className="back-link">
+          ←
+        </Link>
+        {isGroup ? (
+          <Link to={`/chat/${id}/members`} className="chat-header-link">
+            <div className="avatar avatar-small">{title.charAt(0)}</div>
+            <strong>{title}</strong>
+            <span className="chat-header-hint">Members ›</span>
+          </Link>
+        ) : (
+          <>
+            <div className="avatar avatar-small">{title.charAt(0)}</div>
+            <strong>{title}</strong>
+          </>
+        )}
+      </header>
 
-      {error && <p>{error}</p>}
+      {error && <p className="error">{error}</p>}
 
-      <div>
+      <div className="messages">
         {messages.map((m) => {
           const mine = m.senderId === myId
           return (
-            <div key={m.id} style={{ textAlign: mine ? 'right' : 'left' }}>
-              {!mine && <small>{m.senderName}</small>}
-              <div>
+            <div
+              key={m.id}
+              className={`msg ${mine ? 'mine' : 'theirs'}${selectedId === m.id ? ' show-time' : ''}`}
+              onClick={() => setSelectedId(selectedId === m.id ? null : m.id)}
+            >
+              {!mine && isGroup && (
+                <small className="msg-sender">{m.senderName}</small>
+              )}
+              <div className="bubble">
                 {m.type === MessageType.Text
                   ? m.content
                   : m.type === MessageType.Image
                     ? '[Image]'
                     : '[Audio]'}
               </div>
-              <small>
+              <small className="msg-time">
                 {new Date(m.createdAt).toLocaleTimeString([], {
                   hour: '2-digit',
                   minute: '2-digit',
@@ -121,7 +166,7 @@ function ChatPage() {
         <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={handleSend}>
+      <form className="chat-input" onSubmit={handleSend}>
         <input
           placeholder="Type a message"
           value={text}

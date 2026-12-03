@@ -24,27 +24,33 @@ function LoginPage() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h1>WeAleksa</h1>
-      <input
-        placeholder="Username"
-        value={userName}
-        onChange={(e) => setUserName(e.target.value)}
-      />
-      <input
-        type="password"
-        placeholder="Password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      <button type="submit" disabled={loading}>
-        {loading ? 'Logging in...' : 'Log in'}
-      </button>
-      {error && <p>{error}</p>}
-      <p>
-        No account? <Link to="/register">Register</Link>
-      </p>
-    </form>
+    <div className="auth">
+      <form className="auth-card" onSubmit={handleSubmit}>
+        <h1>WeAleksa</h1>
+        <p className="auth-subtitle">Private messenger for friends</p>
+        <input
+          placeholder="Username"
+          autoComplete="username"
+          autoCapitalize="none"
+          value={userName}
+          onChange={(e) => setUserName(e.target.value)}
+        />
+        <input
+          type="password"
+          placeholder="Password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        {error && <p className="error">{error}</p>}
+        <button type="submit" disabled={loading}>
+          {loading ? 'Logging in...' : 'Log in'}
+        </button>
+        <p className="auth-switch">
+          No account? <Link to="/register">Register</Link>
+        </p>
+      </form>
+    </div>
   )
 }
 

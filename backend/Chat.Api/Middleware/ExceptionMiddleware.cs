@@ -21,6 +21,10 @@ public class ExceptionMiddleware
         {
             await WriteError(context, StatusCodes.Status401Unauthorized, ex.Message);
         }
+        catch (ForbiddenException ex)
+        {
+            await WriteError(context, StatusCodes.Status403Forbidden, ex.Message);
+        }
         catch (ValidationException ex)
         {
             await WriteError(context, StatusCodes.Status400BadRequest, ex.Message);

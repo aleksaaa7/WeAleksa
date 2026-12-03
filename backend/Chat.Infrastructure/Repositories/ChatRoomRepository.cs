@@ -55,4 +55,12 @@ public class ChatRoomRepository : IChatRoomRepository
     public async Task<ChatMember?> GetMemberAsync(Guid chatRoomId, Guid userId)
     => await _context.ChatMembers
         .FirstOrDefaultAsync(m => m.ChatId == chatRoomId && m.UserId == userId);
+    public async Task AddMemberAsync(ChatMember member)
+    => await _context.ChatMembers.AddAsync(member);
+
+    public Task RemoveMemberAsync(ChatMember member)
+    {
+        _context.ChatMembers.Remove(member);
+        return Task.CompletedTask;
+    }
 }
