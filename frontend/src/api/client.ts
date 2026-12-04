@@ -1,9 +1,9 @@
 import type { AuthResponse } from '../types/auth'
 import {
-    clearTokens,
-    getAccessToken,
-    getRefreshToken,
-    saveTokens,
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  saveTokens,
 } from './tokenStorage'
 
 const API_URL = import.meta.env.VITE_API_URL
@@ -30,11 +30,12 @@ export async function apiFetch<T>(
   retry = true,
 ): Promise<T> {
   const token = getAccessToken()
+  const isForm = options.body instanceof FormData
 
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
-      'Content-Type': 'application/json',
+      ...(isForm ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },

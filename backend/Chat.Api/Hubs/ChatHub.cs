@@ -51,7 +51,15 @@ public class ChatHub : Hub
         {
             throw new HubException(ex.Message);
         }
+        catch (ForbiddenException ex)
+        {
+            throw new HubException(ex.Message);
+        }
         catch (ValidationException ex)
+        {
+            throw new HubException(ex.Message);
+        }
+        catch (NotFoundException ex)
         {
             throw new HubException(ex.Message);
         }

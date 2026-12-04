@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getChats } from '../api/chats'
+import { createChatConnection } from '../api/hub'
+import { getCurrentUserId } from '../api/tokenStorage'
 import NavBar from '../components/NavBar'
 import type { ChatRoom } from '../types/chat'
+import { MessageType } from '../types/enums'
+import type { Message } from '../types/message'
 
 function formatTime(iso: string | null): string {
   if (!iso) return ''
@@ -13,10 +17,16 @@ function formatTime(iso: string | null): string {
     : date.toLocaleDateString([], { day: '2-digit', month: '2-digit' })
 }
 
+function sortChats(chats: ChatRoom[]): ChatRoom[] {
+  const time = (c: ChatRoom) => (c.lastMessageAt ? new Date(c.lastMessageAt).getTime() : 0)
+  return [...chats].sort((a, b) => time(b) - time(a))
+}
+
 function ChatsPage() {
   const [chats, setChats] = useState<ChatRoom[]>([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const myId = getCurrentUserId()
 
   useEffect(() => {
     getChats()
@@ -26,6 +36,49 @@ function ChatsPage() {
       )
       .finally(() => setLoading(false))
   }, [])
+
+  const chatIds = chats.map((c) => c.id).join(',')
+
+  useEffect(() => {
+    if (!chatIds) return
+    const ids = chatIds.split(',')
+
+    const connection = createChatConnection()
+
+    connection.on('ReceiveMessage', (message: Message) => {
+      setChats((current) => {
+        if (!current.some((c) => c.id === message.chatRoomId)) return current
+
+        const updated = current.map((c) =>
+          c.id === message.chatRoomId
+            ? {
+                ...c,
+                lastMessageContent:
+                  message.type === MessageType.Text
+                    ? (message.content ?? '')
+                    : '[media]',
+                lastMessageAt: message.createdAt,
+                unreadCount:
+                  message.senderId === myId ? c.unreadCount : c.unreadCount + 1,
+              }
+            : c,
+        )
+        return sortChats(updated)
+      })
+    })
+
+    connection
+      .start()
+      .then(() =>
+        Promise.allSettled(ids.map((id) => connection.invoke('JoinChat', id))),
+      )
+      .catch(() => {})
+
+    return () => {
+      connection.off('ReceiveMessage')
+      connection.stop()
+    }
+  }, [chatIds, myId])
 
   return (
     <div className="page">

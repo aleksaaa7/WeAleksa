@@ -9,6 +9,9 @@ namespace Chat.Application.Services;
 
 public class MessageService
 {
+    private const string MediaBucket = "media";
+    private const int MediaUrlSeconds = 3600;
+
     private readonly IMessageRepository _messageRepository;
     private readonly IChatRoomRepository _chatRoomRepository;
     private readonly IUserRepository _userRepository;
@@ -51,11 +54,19 @@ public class MessageService
             if (request.Content.Length > 4000)
                 throw new ValidationException("Message is too long");
 
+            if (request.MediaId != null)
+                throw new ValidationException("Text messages cannot have media");
+
             (encryptedContent, iv) = _encryptionService.Encrypt(request.Content);
         }
-        else if (request.MediaId == null)
+        else
         {
-            throw new ValidationException("Media messages require a MediaId");
+            if (request.MediaId == null)
+                throw new ValidationException("Media messages require a MediaId");
+
+            if (request.MediaId.Contains("..") ||
+                !request.MediaId.StartsWith($"{senderId}/"))
+                throw new ForbiddenException("You can only send your own uploads");
         }
 
         var message = new Message
@@ -74,6 +85,11 @@ public class MessageService
         await _messageRepository.AddAsync(message);
         await _messageRepository.SaveChangesAsync();
 
+        string? mediaUrl = null;
+        if (message.MediaId != null)
+            mediaUrl = await _fileStorage.GetSignedUrlAsync(
+                message.MediaId, MediaBucket, MediaUrlSeconds);
+
         return new MessageDto
         {
             Id = message.Id,
@@ -82,6 +98,7 @@ public class MessageService
             SenderName = sender.DisplayName,
             Type = message.Type,
             Content = request.Content,
+            MediaUrl = mediaUrl,
             DurationMs = message.DurationMs,
             CreatedAt = message.CreatedAt
         };
@@ -113,7 +130,7 @@ public class MessageService
 
             if (message.MediaId != null)
                 mediaUrl = await _fileStorage.GetSignedUrlAsync(
-                    message.MediaId, "media", 300);
+                    message.MediaId, MediaBucket, MediaUrlSeconds);
 
             result.Add(new MessageDto
             {

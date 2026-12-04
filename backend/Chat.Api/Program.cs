@@ -32,7 +32,7 @@ builder.Services.AddIdentity<User, IdentityRole<Guid>>()
 builder.Services.AddSingleton(provider =>
 {
     var url = builder.Configuration["Supabase:Url"]!;
-    var key = builder.Configuration["Supabase:Key"]!;
+    var key = builder.Configuration["Supabase:ServiceKey"]!;
     return new Client(url, key);
 });
 
@@ -50,6 +50,7 @@ builder.Services.AddScoped<IPushService, PushService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<MessageService>();
 builder.Services.AddScoped<ChatService>();
+builder.Services.AddScoped<MediaService>();
 builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 builder.Services.AddScoped<ContactService>();
 
@@ -57,7 +58,7 @@ builder.Services.AddScoped<ContactService>();
 var jwtSecret = builder.Configuration["Jwt:Secret"]!;
 builder.Services.AddAuthentication(options =>
 {
-    // AddIdentity sets cookies as the default, so JWT must be set explicitly
+   
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
     options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
     options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -72,7 +73,6 @@ builder.Services.AddAuthentication(options =>
             ValidateAudience = false
         };
 
-        // SignalR sends the token as ?access_token=... over WebSockets
         options.Events = new JwtBearerEvents
         {
             OnMessageReceived = context =>

@@ -21,11 +21,15 @@ public class FileStorageService : IFileStorage
 
         await _supabase.Storage
             .From(bucketName)
-            .Upload(bytes, fileName, new Supabase.Storage.FileOptions
-            {
-                ContentType = contentType,
-                Upsert = false
-            });
+            .Upload(
+                bytes,
+                fileName,
+                new Supabase.Storage.FileOptions
+                {
+                    ContentType = contentType,
+                    Upsert = false
+                },
+                inferContentType: false);
 
         return fileName;
     }
