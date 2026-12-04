@@ -1,4 +1,7 @@
-﻿using Chat.Application.Interfaces.Services;
+﻿using System.Net;
+using System.Text.Json;
+using Chat.Application.Interfaces.Repositories;
+using Chat.Application.Interfaces.Services;
 using Microsoft.Extensions.Configuration;
 using WebPush;
 
@@ -6,10 +9,14 @@ namespace Chat.Infrastructure.Services;
 
 public class PushService : IPushService
 {
-    private readonly VapidDetails _vapidDetails;
+    private static readonly WebPushClient Client = new();
 
-    public PushService(IConfiguration configuration)
+    private readonly VapidDetails _vapidDetails;
+    private readonly IPushSubscriptionRepository _subscriptions;
+
+    public PushService(IConfiguration configuration, IPushSubscriptionRepository subscriptions)
     {
+        _subscriptions = subscriptions;
         _vapidDetails = new VapidDetails(
             configuration["Push:Subject"]!,
             configuration["Push:PublicKey"]!,
@@ -17,18 +24,25 @@ public class PushService : IPushService
         );
     }
 
-    public async Task SendAsync(string endpoint, string p256dh, string auth, string title, string body)
+    public async Task SendToUserAsync(Guid userId, string title, string body, string url)
     {
-        var subscription = new PushSubscription(endpoint, p256dh, auth);
-        var payload = System.Text.Json.JsonSerializer.Serialize(new { title, body });
+        var devices = await _subscriptions.GetByUserIdAsync(userId);
+        Console.WriteLine($"PUSH: {devices.Count} device(s) for user {userId}");
+        var payload = JsonSerializer.Serialize(new { title, body, url });
 
-        var client = new WebPushClient();
-        await client.SendNotificationAsync(subscription, payload, _vapidDetails);
+        foreach (var device in devices)
+        {
+            var target = new PushSubscription(device.Endpoint, device.P256dh, device.Auth);
+
+            try
+            {
+                await Client.SendNotificationAsync(target, payload, _vapidDetails);
+            }
+            catch (WebPushException ex) when (
+                ex.StatusCode is HttpStatusCode.Gone or HttpStatusCode.NotFound)
+            {
+                await _subscriptions.RemoveAsync(device);
+            }
+        }
     }
-
-    public async Task SendToUserAsync(Guid userId, string title, string body)
-    {
-       
-        await Task.CompletedTask;
-    } //laterrr
 }

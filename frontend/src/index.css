@@ -597,3 +597,13 @@ button:disabled {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.icon-btn.bell-on {
+  color: #07c160;
+}
+.header-left {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+}

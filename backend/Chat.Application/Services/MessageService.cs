@@ -17,19 +17,22 @@ public class MessageService
     private readonly IUserRepository _userRepository;
     private readonly IEncryptionService _encryptionService;
     private readonly IFileStorage _fileStorage;
+    private readonly IPushService _pushService;
 
     public MessageService(
         IMessageRepository messageRepository,
         IChatRoomRepository chatRoomRepository,
         IUserRepository userRepository,
         IEncryptionService encryptionService,
-        IFileStorage fileStorage)
+        IFileStorage fileStorage,
+        IPushService pushService)
     {
         _messageRepository = messageRepository;
         _chatRoomRepository = chatRoomRepository;
         _userRepository = userRepository;
         _encryptionService = encryptionService;
         _fileStorage = fileStorage;
+        _pushService = pushService;
     }
 
     public async Task<MessageDto> SendAsync(Guid messageId, Guid senderId, SendMessageRequest request)
@@ -90,6 +93,9 @@ public class MessageService
             mediaUrl = await _fileStorage.GetSignedUrlAsync(
                 message.MediaId, MediaBucket, MediaUrlSeconds);
 
+        await NotifyMembersAsync(
+            message.ChatRoomId, senderId, sender.DisplayName, message.Type, request.Content);
+
         return new MessageDto
         {
             Id = message.Id,
@@ -147,5 +153,40 @@ public class MessageService
         }
 
         return result;
+    }
+
+    private async Task NotifyMembersAsync(
+     Guid chatRoomId, Guid senderId, string senderName, MessageType type, string? content)
+    {
+        try
+        {
+            var chat = await _chatRoomRepository.GetByIdAsync(chatRoomId);
+            if (chat == null) return;
+
+            Console.WriteLine($"PUSH: chat has {chat.Members.Count} members");
+
+            var title = chat.Type == ChatType.Group
+                ? $"{chat.Title}: {senderName}"
+                : senderName;
+
+            var body = type switch
+            {
+                MessageType.Text => content!.Length > 100 ? content[..100] + "..." : content,
+                MessageType.Image => "Photo",
+                _ => "Voice message"
+            };
+
+            var url = $"/chat/{chatRoomId}";
+
+            foreach (var member in chat.Members.Where(m => m.UserId != senderId))
+            {
+                Console.WriteLine($"PUSH: sending to {member.UserId}");
+                await _pushService.SendToUserAsync(member.UserId, title, body, url);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+        }
     }
 }

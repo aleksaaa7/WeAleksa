@@ -7,9 +7,13 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.js',
       registerType: 'autoUpdate',
       devOptions: {
         enabled: true,
+        type: 'module',
       },
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
@@ -30,9 +34,6 @@ export default defineConfig({
             purpose: 'maskable',
           },
         ],
-      },
-      workbox: {
-        navigateFallbackDenylist: [/^\/api/, /^\/hubs/],
       },
     }),
   ],

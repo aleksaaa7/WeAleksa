@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using System.Reflection.Emit;
 
 namespace Chat.Infrastructure.Data;
 
@@ -15,6 +16,7 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<Guid>, Guid>
     public DbSet<MessageReceipt> MessageReceipts => Set<MessageReceipt>();
     public DbSet<Contact> Contacts => Set<Contact>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<UserPushSubscription> PushSubscriptions => Set<UserPushSubscription>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -37,5 +39,14 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<Guid>, Guid>
         builder.Entity<RefreshToken>()
     .HasIndex(r => r.TokenHash)
     .IsUnique();
+        builder.Entity<UserPushSubscription>(entity =>
+        {
+            entity.HasKey(p => p.Id);
+            entity.HasIndex(p => p.Endpoint).IsUnique();
+            entity.HasOne(p => p.User)
+                  .WithMany()
+                  .HasForeignKey(p => p.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
     }
 }

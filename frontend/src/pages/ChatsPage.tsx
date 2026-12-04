@@ -4,6 +4,7 @@ import { getChats } from '../api/chats'
 import { createChatConnection } from '../api/hub'
 import { getCurrentUserId } from '../api/tokenStorage'
 import NavBar from '../components/NavBar'
+import NotificationsToggle from '../components/NotificationsToggle'
 import type { ChatRoom } from '../types/chat'
 import { MessageType } from '../types/enums'
 import type { Message } from '../types/message'
@@ -83,6 +84,9 @@ function ChatsPage() {
   return (
     <div className="page">
       <header className="page-header">
+        <div className="header-left">
+          <NotificationsToggle />
+        </div>
         <h1>Chats</h1>
         <Link to="/group/new" className="header-action">
           +

@@ -231,7 +231,6 @@ public class ChatService
         await _chatRoomRepository.AddMemberAsync(member);
         await _chatRoomRepository.SaveChangesAsync();
 
-        // Set after saving, so EF doesn't try to insert the user row again.
         member.User = user;
         return MapMember(member);
     }
