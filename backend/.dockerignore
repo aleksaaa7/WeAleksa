@@ -1,0 +1,5 @@
+**/bin
+**/obj
+**/*.http
+**/appsettings.Development.json
+**/*.env

@@ -363,3 +363,4 @@ MigrationBackup/
 FodyWeavers.xsd
 **/Chat.Api.http
 dev-dist
+**/docker.env
