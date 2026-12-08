@@ -13,6 +13,7 @@ The name comes from *We*, as in WeChat, and *Aleksa*, my name. It is my own take
 - [Architecture](#architecture)
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
+- [Screenshots](#screenshots)
 - [Running Locally](#running-locally)
 - [CI and Monitoring](#ci-and-monitoring)
 - [Request Flow](#request-flow)
