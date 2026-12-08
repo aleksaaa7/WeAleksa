@@ -14,8 +14,8 @@ The name comes from *We*, as in WeChat, and *Aleksa*, my name. It is my own take
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
 - [Screenshots](#screenshots)
+-  [CI and Monitoring](#ci-and-monitoring)
 - [Running Locally](#running-locally)
-- [CI and Monitoring](#ci-and-monitoring)
 - [Request Flow](#request-flow)
 - [License](#license)
 
@@ -157,3 +157,110 @@ WeAleksa/
 </p>
 
 <p align="center"><em>Create a group, chat with everyone in it, and as the owner add or remove members.</em></p>
+## CI and Monitoring
+
+### Continuous Integration (CI)
+
+Every push and pull request to `main` runs a GitHub Actions pipeline with three parallel jobs: the backend is built with `dotnet build`, the frontend with `npm ci` and `npm run build`, and both Docker images are built to make sure the containers still work.
+
+<p align="center">
+  <img src="docs/ci.png" alt="GitHub Actions CI" width="800">
+</p>
+
+### Monitoring
+
+The API exposes metrics at `/metrics` using `prometheus-net`. Prometheus scrapes them every 5 seconds, and Grafana shows request rate, response times, errors, memory and CPU on a dashboard. The dashboard is included in `monitoring/grafana/dashboards`. The `/metrics` endpoint is not reachable from outside, because nginx forwards only `/api` and `/hubs`.
+
+<p align="center">
+  <img src="docs/grafana.png" alt="Grafana dashboard" width="800">
+</p>
+
+---
+## Running Locally
+
+### Prerequisites
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (with Docker Compose)
+- [Git](https://git-scm.com/)
+- A [Supabase](https://supabase.com/) project (PostgreSQL database and storage)
+- Optional, for development without Docker: .NET 11 SDK and Node.js
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/aleksaaa7/WeAleksa.git
+cd WeAleksa
+```
+
+### 2. Configure the backend
+
+Copy the example file and fill in your own values:
+
+```bash
+cp backend/docker.env.example backend/docker.env
+```
+
+**Database and storage**
+- `ConnectionStrings__DefaultConnection` → PostgreSQL connection string from Supabase
+- `Supabase__ServiceKey` → Supabase service key, used for photo and voice storage
+
+**Authentication**
+- `Jwt__Secret` → long random string that signs the login tokens
+- `Jwt__Issuer` / `Jwt__Audience` → who issues the token and who it is for
+- `Auth__InviteCode` → code people need to register
+
+**Security**
+- `Encryption__Key` → key used to encrypt message text in the database
+
+**Push notifications**
+- `Push__Subject` → contact address, written as `mailto:you@example.com`
+- `Push__PublicKey` / `Push__PrivateKey` → VAPID key pair for Web Push
+VAPID keys can be generated with:
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+`docker.env` is listed in `.gitignore` and must never be committed.
+
+### 3. Create the database tables
+
+Apply the Entity Framework Core migrations to your Supabase database (requires the .NET SDK):
+
+```bash
+cd backend
+dotnet ef database update --project Chat.Infrastructure --startup-project Chat.Api
+cd ..
+```
+
+### 4. Start the stack
+
+```bash
+docker compose up -d --build
+```
+
+| Service | URL |
+|---------|-----|
+| App | http://localhost:3000 |
+| Grafana | http://localhost:3001 (default login `admin` / `admin`) |
+| Prometheus | http://localhost:9090 |
+
+In Grafana, add a Prometheus data source with the URL `http://prometheus:9090`, then import the dashboard from `monitoring/grafana/dashboards/weaieksa.json`.
+
+### 5. Open it on a phone (optional)
+
+Push notifications and installing the PWA require HTTPS. A quick way to get a public HTTPS address is a Cloudflare quick tunnel:
+
+```bash
+cloudflared tunnel --url http://localhost:3000
+```
+
+Open the printed `https://...trycloudflare.com` address on the phone and choose **Add to Home Screen**.
+
+### Stop
+
+```bash
+docker compose down
+```
+
+---
