@@ -16,8 +16,7 @@ The name comes from *We*, as in WeChat, and *Aleksa*, my name. It is my own take
 - [Screenshots](#screenshots)
 -  [CI and Monitoring](#ci-and-monitoring)
 - [Running Locally](#running-locally)
-- [Request Flow](#request-flow)
-- [License](#license)
+
 
 ---
 
@@ -157,7 +156,7 @@ WeAleksa/
 </p>
 
 <p align="center"><em>Create a group, chat with everyone in it, and as the owner add or remove members.</em></p>
-## CI and Monitoring
+
 
 ### Continuous Integration (CI)
 
