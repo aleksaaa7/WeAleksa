@@ -47,7 +47,9 @@ Technically, WeAleksa is a full-stack project. The backend is a C# ASP.NET Core 
 ---
 ## Architecture
 
-![WeAleksa architecture](docs/architecture.jpg)
+<p align="center">
+  <img src="docs/architecture.png" alt="WeAleksa architecture" width="900">
+</p>
 
 The app runs as four containers started with Docker Compose. **web** is nginx serving the built React app; it is the only container with a public port and it forwards `/api` and `/hubs` (SignalR WebSocket) to **api**. **api** is the ASP.NET Core backend, split into four Clean Architecture layers: Api, Application, Domain and Infrastructure. **prometheus** collects metrics from the API every 5 seconds, and **grafana** shows them on a dashboard.
 
