@@ -1,4 +1,4 @@
-# WeAleksa
+﻿# WeAleksa
 
 **WeAleksa** is a private, invite-only messenger application inspired by China's WeChat. I built it for my small circle of friends. It brings together direct and group chats, voice messages, photos, live message delivery over SignalR, and push notifications, all in a web app that installs on a phone like a native app.
 
@@ -68,5 +68,58 @@ Data is stored in Supabase (PostgreSQL), and push notifications go through the b
 | Auth       | JWT, invite-code registration                                |
 | DevOps     | Docker, Docker Compose, GitHub Actions (CI)                  |
 | Monitoring | Prometheus, Grafana                                          |
+
+---
+## Project Structure
+
+```
+WeAleksa/
+│
+├── backend/
+│   │
+│   ├── Chat.Api/                  controllers, SignalR hub, middleware
+│   │   ├── Controllers/
+│   │   ├── Hubs/
+│   │   └── Middleware/
+│   │
+│   ├── Chat.Application/          business logic, no framework code
+│   │   ├── DTOs/                  Auth, Chat, Contact, Media, Message, Push
+│   │   ├── Exceptions/
+│   │   ├── Interfaces/            repository and service contracts
+│   │   └── Services/
+│   │
+│   ├── Chat.Domain/               core model
+│   │   ├── Entities/
+│   │   └── Enums/
+│   │
+│   ├── Chat.Infrastructure/       implementations of the interfaces
+│   │   ├── Data/                  EF Core DbContext
+│   │   ├── Migrations/
+│   │   ├── Repositories/
+│   │   └── Services/              encryption, push, file storage, tokens
+│   │
+│   └── Dockerfile
+│
+├── frontend/                      React + TypeScript app (Vite), PWA
+│   │
+│   ├── src/
+│   │   ├── api/                   calls to the backend (REST)
+│   │   ├── components/            reusable UI pieces
+│   │   ├── hooks/                 custom React hooks
+│   │   ├── pages/                 screens such as the chat list and chats
+│   │   ├── types/                 TypeScript types
+│   │   ├── utils/                 helpers, such as push notification setup
+│   │   └── sw.js                  service worker (push notifications)
+│   │
+│   ├── Dockerfile
+│   └── nginx.conf
+│
+├── monitoring/                    Prometheus config
+├── docs/                          architecture diagram
+├── .github/workflows/             CI pipeline
+├── docker-compose.yml
+└── README.md
+```
+
 
 ---
