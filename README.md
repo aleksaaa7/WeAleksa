@@ -136,29 +136,15 @@ WeAleksa/
 
 <p align="center"><em>Sign in with your account, or register with an invite code.</em></p>
 
-### Chathub
+### Chats, private chat and contacts
 
 <p align="center">
-  <img src="docs/chats.png" alt="Chat list" width="260">
+  <img src="docs/chats.png" alt="Chat list" width="32%">
+  <img src="docs/privchat.png" alt="Private chat" width="32%">
+  <img src="docs/contacts.png" alt="Contacts" width="32%">
 </p>
 
-<p align="center"><em>The chat list updates live over SignalR. Chats are sorted by the latest message, with a preview of the last message ([media] for photos and voice notes), the time, and a red badge with the number of unread messages. The bell in the top left turns push notifications on or off for this device, and the + button starts a new chat or group.</em></p>
-
-### Private chat
-
-<p align="center">
-  <img src="docs/privchat.png" alt="Private chat" width="260">
-</p>
-
-<p align="center"><em>Private chat with text, photos and voice messages.</em></p>
-
-### Contacts
-
-<p align="center">
-  <img src="docs/contacts.png" alt="Contacts" width="260">
-</p>
-
-<p align="center"><em>Add friends by username, start a chat or remove a contact.</em></p>
+<p align="center"><em>The chat list updates live over SignalR, sorted by the latest message, with a last-message preview and unread counters. The bell turns push notifications on or off, and + starts a new chat or group. Private chats support text, photos and voice messages. In Contacts you add friends by username, start a chat or remove a contact.</em></p>
 
 ### Group chats
 
