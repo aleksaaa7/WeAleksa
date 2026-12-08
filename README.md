@@ -56,3 +56,17 @@ The app runs as four containers started with Docker Compose. **web** is nginx se
 Data is stored in Supabase (PostgreSQL), and push notifications go through the browser's push service (Apple or Google) using VAPID keys. To make the app reachable from a phone over HTTPS, I expose it with a Cloudflare Tunnel.
 
 ---
+## Tech Stack
+
+| Layer      | Technology                                                   |
+|------------|--------------------------------------------------------------|
+| Backend    | C#, ASP.NET Core (.NET 11), Clean Architecture, EF  Core     |
+| Real-time  | SignalR (WebSockets)                                         |
+| Database   | PostgreSQL on Supabase                                       |
+| Frontend   | React, TypeScript, Vite                                      |
+| Mobile     | Progressive Web App, service worker, Web Push (VAPID)        |
+| Auth       | JWT, invite-code registration                                |
+| DevOps     | Docker, Docker Compose, GitHub Actions (CI)                  |
+| Monitoring | Prometheus, Grafana                                          |
+
+---
