@@ -1,1 +1,48 @@
 # WeAleksa
+
+**WeAleksa** is a private, invite-only messenger application inspired by China's WeChat. I built it for my small circle of friends. It brings together direct and group chats, voice messages, photos, live message delivery over SignalR, and push notifications, all in a web app that installs on a phone like a native app.
+
+The name comes from *We*, as in WeChat, and *Aleksa*, my name. It is my own take on a messenger for the people I talk to every day.
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Running Locally](#running-locally)
+- [CI and Monitoring](#ci-and-monitoring)
+- [Request Flow](#request-flow)
+- [License](#license)
+
+---
+
+## Overview
+
+WeAleksa was envisioned as a lightweight, private take on WeChat: one place where a small group of friends can chat one-to-one or in groups, send photos and voice messages, and get notified instantly. Unlike public messengers, it is invite-only, so only people who have the invite code can create an account.
+
+Registration requires an invite code, so only people who have received it can join. Any member can create a group and automatically becomes its owner, who is the only one allowed to add or remove members. Push notifications let users know about new messages even when the app is closed. WeAleksa is a progressive web app (PWA): it can be opened in any browser, or added to the home screen of a phone, where it runs full-screen like a native app and receives notifications.
+
+Technically, WeAleksa is a full-stack project. The backend is a C# ASP.NET Core API structured with Clean Architecture, with real-time messaging over SignalR and PostgreSQL on Supabase for storage. The frontend is a React and TypeScript app built with Vite. Around the code, the project has a complete DevOps setup: Docker and Docker Compose for running the whole stack, a GitHub Actions CI pipeline that builds and checks every push, and Prometheus and Grafana for monitoring.
+
+
+---
+
+## Features
+## Features
+
+- **Invite code:** nobody can register without invite-code, so it stays private
+- **Register and login:** accounts use JWT tokens for authentication
+- **Direct and group chats:** whoever creates a group is its owner and the only one who can add or remove people
+- **Live messages:** they show up the moment they're sent (SignalR)
+- **Chat list:** updates by itself, with the last message and a counter for unread ones
+- **Photos**
+- **Voice messages:** I wrote my own little audio player for these
+- **Encryption:** message text is stored encrypted in the database
+- **Push notifications:** work on desktop and on the phone, even if the app is closed
+- **PWA:** add it to the home screen and it opens like a normal app
+
+---

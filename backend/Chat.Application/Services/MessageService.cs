@@ -163,7 +163,7 @@ public class MessageService
             var chat = await _chatRoomRepository.GetByIdAsync(chatRoomId);
             if (chat == null) return;
 
-            Console.WriteLine($"PUSH: chat has {chat.Members.Count} members");
+            
 
             var title = chat.Type == ChatType.Group
                 ? $"{chat.Title}: {senderName}"
@@ -180,7 +180,7 @@ public class MessageService
 
             foreach (var member in chat.Members.Where(m => m.UserId != senderId))
             {
-                Console.WriteLine($"PUSH: sending to {member.UserId}");
+              
                 await _pushService.SendToUserAsync(member.UserId, title, body, url);
             }
         }
