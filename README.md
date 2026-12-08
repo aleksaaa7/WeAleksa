@@ -125,3 +125,49 @@ WeAleksa/
 
 ---
 ## Screenshots
+
+### Login / Register
+
+<p align="center">
+  <img src="docs/login.png" alt="Login page" width="260">
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/register.png" alt="Register page" width="260">
+</p>
+
+<p align="center"><em>Sign in with your account, or register with an invite code.</em></p>
+
+### Chathub
+
+<p align="center">
+  <img src="docs/chats.png" alt="Chat list" width="260">
+</p>
+
+<p align="center"><em>The chat list updates live over SignalR. Chats are sorted by the latest message, with a preview of the last message ([media] for photos and voice notes), the time, and a red badge with the number of unread messages. The bell in the top left turns push notifications on or off for this device, and the + button starts a new chat or group.</em></p>
+
+### Private chat
+
+<p align="center">
+  <img src="docs/privchat.png" alt="Private chat" width="260">
+</p>
+
+<p align="center"><em>Private chat with text, photos and voice messages.</em></p>
+
+### Contacts
+
+<p align="center">
+  <img src="docs/contacts.png" alt="Contacts" width="260">
+</p>
+
+<p align="center"><em>Add friends by username, start a chat or remove a contact.</em></p>
+
+### Group chats
+
+<p align="center">
+  <img src="docs/group1.png" alt="Group chat 1" width="250">
+  &nbsp;
+  <img src="docs/group2.png" alt="Group chat 2" width="250">
+  &nbsp;
+  <img src="docs/group3.png" alt="Group chat 3" width="250">
+</p>
+
+<p align="center"><em>Create a group, chat with everyone in it, and as the owner add or remove members.</em></p>
