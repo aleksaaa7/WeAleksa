@@ -27,7 +27,7 @@ public class PushService : IPushService
     public async Task SendToUserAsync(Guid userId, string title, string body, string url)
     {
         var devices = await _subscriptions.GetByUserIdAsync(userId);
-        Console.WriteLine($"PUSH: {devices.Count} device(s) for user {userId}");
+       
         var payload = JsonSerializer.Serialize(new { title, body, url });
 
         foreach (var device in devices)

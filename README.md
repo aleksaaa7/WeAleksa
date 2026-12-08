@@ -32,7 +32,6 @@ Technically, WeAleksa is a full-stack project. The backend is a C# ASP.NET Core 
 ---
 
 ## Features
-## Features
 
 - **Invite code:** nobody can register without invite-code, so it stays private
 - **Register and login:** accounts use JWT tokens for authentication
@@ -40,7 +39,7 @@ Technically, WeAleksa is a full-stack project. The backend is a C# ASP.NET Core 
 - **Live messages:** they show up the moment they're sent (SignalR)
 - **Chat list:** updates by itself, with the last message and a counter for unread ones
 - **Photos**
-- **Voice messages:** I wrote my own little audio player for these
+- **Voice messages:** voice messages you can record and play back in the chat
 - **Encryption:** message text is stored encrypted in the database
 - **Push notifications:** work on desktop and on the phone, even if the app is closed
 - **PWA:** add it to the home screen and it opens like a normal app
